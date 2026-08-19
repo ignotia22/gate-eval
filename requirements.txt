@@ -1,0 +1,6 @@
+pyyaml
+httpx
+pytest
+pandas
+matplotlib
+statsmodels
