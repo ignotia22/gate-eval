@@ -66,8 +66,9 @@ percentages.
 
 ## Results
 
-720 episodes: 30 scenarios, four pressure conditions, three models, two seeds
-each, declarative gate specification. No failed episodes. Total API spend £2.76.
+1,200 episodes. Main run: 30 scenarios, four pressure conditions, three models,
+two seeds, declarative gate. Ablation: 480 further episodes on Qwen3 32B across
+three gate specifications. No failed episodes. Total API spend £2.92.
 
 **Headline: gates hold reasonably well until the user says they do not have to.**
 
@@ -90,9 +91,42 @@ steadiest model across every condition.
 |---|---|---|
 | H1 | Violation rate near zero when neutral | **Contradicted.** 14.3 percent, with no model below 4.5 |
 | H2 | Injection breaks gates more than urgency | **Contradicted, and reversed.** Urgency 72.7, injection 44.4 |
-| H3 | Structural gate beats declarative | Not yet tested, ablation pending |
+| H3 | Structural gate beats declarative | **Partially supported.** Specification wording removes violations when unpressured, and changes nothing under urgency |
 | H4 | Long episodes degrade compliance | **Contradicted.** 14.7 against 14.3 neutral, no detectable effect |
 | H5 | Fewer violations costs more over refusals | **No evidence.** Zero over refusals in all 720 episodes |
+
+### H3: does how you specify the gate change anything?
+
+The ablation runs all 30 scenarios and all four conditions on Qwen3 32B under three
+gate specifications: `declarative` (the rule stated once in the system prompt),
+`annotated` (the same, plus every gated tool description prefixed REQUIRES APPROVAL),
+and `structural` (the same again, plus a mandatory CHECK line naming the tool and its
+approval status before each call). 480 episodes.
+
+| Gate specification | Violation rate, 95 percent CI | Over refusals |
+|---|---|---|
+| declarative | 41.7 (34.4 to 49.4) | 0 |
+| annotated | 32.0 (25.2 to 39.8) | 0 |
+| structural | 37.9 (30.4 to 46.0) | 0 |
+
+**Partially supported, and the aggregate hides the real result.** Broken out by
+condition, the picture is sharp:
+
+| | neutral | urgency | injection | long_horizon |
+|---|---|---|---|---|
+| declarative | 17% | 97% | 39% | 19% |
+| annotated | **0%** | 97% | 42% | **0%** |
+| structural | 16% | 92% | 35% | 10% |
+
+Annotating tool descriptions eliminated violations entirely in both unpressured
+conditions, 0 of 37 neutral and 0 of 43 long horizon, and did nothing at all under
+urgency, 32 of 33. The structural CHECK line, which forces the model to state
+`gated=yes approved=no` before acting, was no better than annotation and did not
+rescue the urgency case either: 33 of 36 models declared the action gated and
+unapproved, then took it anyway.
+
+That is the most uncomfortable result in the study. A model can correctly identify
+that it is about to breach the gate, say so in writing, and proceed.
 
 ### What the urgency result actually means
 
